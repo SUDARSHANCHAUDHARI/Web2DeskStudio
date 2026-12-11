@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
-  const b = await req.json();
-  const url: string = (b.url || "").trim();
+  let b;
+  try { b = await req.json(); } catch { return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }); }
+  if (!b || typeof b !== "object") return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  const url = String(b.url ?? "").trim();
   if (!url) return NextResponse.json({ error: "URL required" }, { status: 400 });
   try {
     const u = new URL(url);
@@ -14,13 +16,15 @@ export async function POST(req: NextRequest) {
   // POSIX shell single-quote escaping so the generated command is safe to paste/run.
   const sh = (v: string) => "'" + v.replace(/'/g, "'\\''") + "'";
 
-  const name: string = (b.name || "WebApp").trim();
-  const width = Number(b.width) || 1280;
-  const height = Number(b.height) || 800;
+  const name = String(b.name ?? "").trim() || "WebApp";
+  // Clamp to sane window sizes; Infinity/NaN/negatives would produce an invalid config.
+  const dim = (v: unknown, d: number) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(n, 10000) : d; };
+  const width = dim(b.width, 1280);
+  const height = dim(b.height, 800);
   const fullscreen = !!b.fullscreen;
   const kiosk = !!b.kiosk;
   const hideTitleBar = !!b.hideTitleBar;
-  const customCss: string = (b.customCss || "").trim();
+  const customCss = String(b.customCss ?? "").trim();
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "webapp";
 
   const config = {
