@@ -1,5 +1,7 @@
 # Web2Desk Studio
 
+**Project page:** https://web2deskstudio-ai.sudarshantechlabs.com
+
 Turn any website into a lightweight desktop app.
 
 ## Table of Contents
